@@ -18,18 +18,11 @@ def nred_cython(np.ndarray[DTYPE_t, ndim=2] edges, int escalax, int escalay, flo
     
     cdef int k, j
 
-    for k in range(rescaley):
-        for j in range(2):
-            edges[k,j]=0
-            edges[k,rescalex-1-j]=0
-
-    for k in range(rescalex):
-        for j in range(2):
-            edges[j,k]=0
-            edges[rescaley-1-j,k]=0
-
-    for k in range(1,rescaley-2):
-        for j in range(1,rescalex-2):
+    # Pad outside the image so every real pixel has a valid 3x3 window.
+    cdef np.ndarray[DTYPE_t, ndim=2] original = edges
+    edges = np.pad(edges, 1, mode='constant')
+    for k in range(1,rescaley+1):
+        for j in range(1,rescalex+1):
             a = edges[k-1,j-1]
             b = edges[k,j-1]
             c = edges[k+1,j-1]
@@ -51,7 +44,8 @@ def nred_cython(np.ndarray[DTYPE_t, ndim=2] edges, int escalax, int escalay, flo
             neighbors = 9-(not a)-(not b)-(not c)-(not d)-(not spx)-(not f)-(not g)-(not h)-(not i)
             if neighbors<3:
                 edges[k,j] = 0
-    return edges
+    original[:] = edges[1:-1,1:-1]
+    return original
 
 
 def sim3d_cython(np.ndarray[np.int_t, ndim=2] img_rb_zs, np.ndarray[np.int_t, ndim=2] points):
